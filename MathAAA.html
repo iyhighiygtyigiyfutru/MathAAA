@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Switch Dashboard</title>
+    <link id="favicon" rel="icon" href="">
+
+    <style>
+        /* --- 1. CORE VARIABLES --- */
+        :root {
+            --bg-color: #121212;
+            --header-bg: rgba(20, 20, 20, 0.6);
+            --footer-bg: rgba(20, 20, 20, 0.6);
+            --text-color: #ffffff;
+            --accent-color: #00d2ff;
+            --danger-color: #ff4757;
+            --glass-border: 1px solid rgba(255, 255, 255, 0.1);
+            --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --header-height: 80px;
+            --footer-height: 100px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+
+        html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; }
+
+        body {
+            background-color: var(--bg-color);
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            color: var(--text-color);
+            font-family: var(--ui-font);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* --- 2. LOGIN OVERLAY --- */
+        #start-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #000; z-index: 9999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 0.5s ease;
+        }
+        .start-btn {
+            background: rgba(0, 210, 255, 0.1); 
+            border: 2px solid var(--accent-color);
+            color: var(--accent-color); padding: 20px 60px;
+            font-size: 1.5rem; border-radius: 50px; cursor: pointer;
+            text-transform: uppercase; letter-spacing: 3px; font-weight: 800;
+            transition: all 0.2s; box-shadow: 0 0 25px rgba(0, 210, 255, 0.3);
+        }
+        .start-btn:hover {
+            background: var(--accent-color); color: #000;
+            box-shadow: 0 0 60px rgba(0, 210, 255, 0.8); transform: scale(1.05);
+        }
+
+        /* --- 3. HEADER --- */
+        .system-header {
+            height: var(--header-height);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 40px; 
+            background: var(--header-bg); backdrop-filter: blur(15px);
+            border-bottom: var(--glass-border);
+            z-index: 20; flex-shrink: 0;
+        }
+
+        .user-profile { display: flex; align-items: center; gap: 15px; }
+        .user-icon-container {
+            width: 48px; height: 48px; border-radius: 50%; 
+            border: 2px solid rgba(255,255,255,0.2);
+            position: relative; background: #fff; overflow: hidden;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+        }
+        .user-icon-img { width: 100%; height: 100%; object-fit: cover; }
+        .user-icon-container::after {
+            content: ''; position: absolute; bottom: 2px; right: 2px;
+            width: 10px; height: 10px; background: #2ecc71;
+            border-radius: 50%; border: 2px solid #2d2d2d;
+        }
+
+        .system-status {
+            display: flex; align-items: center; gap: 25px;
+            font-size: 1.2rem; font-weight: 600; color: #eee;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.8);
+        }
+        
+        .status-icon {
+            width: 24px; height: 24px; object-fit: contain; vertical-align: middle;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+        }
+
+        /* --- 4. MAIN STAGE --- */
+        .main-stage {
+            flex-grow: 1; display: flex; align-items: center;
+            overflow-x: auto; overflow-y: hidden;
+            padding-left: 60px; padding-right: 60px; gap: 30px;
+            scrollbar-width: none; -ms-overflow-style: none; scroll-behavior: smooth;
+        }
+        .main-stage::-webkit-scrollbar { display: none; }
+
+        .game-tile {
+            min-width: 260px; height: 260px; background-color: transparent;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            cursor: pointer; position: relative;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .tile-art {
+            width: 100%; height: 85%; background-color: #fff;
+            border-radius: 8px; overflow: hidden; position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex; justify-content: center; align-items: center;
+            border: 1px solid #444; transition: all 0.2s ease;
+        }
+        .tile-img { width: 100%; height: 100%; object-fit: cover; }
+
+        .game-tile:hover { transform: scale(1.1); z-index: 10; }
+        .game-tile:hover .tile-art {
+            border: 4px solid var(--accent-color);
+            box-shadow: 0 0 0 6px rgba(0, 210, 255, 0.4);
+        }
+        .game-tile:active { transform: scale(1.05); }
+
+        .tile-title {
+            margin-top: 15px; font-size: 1.3rem; font-weight: 700; color: var(--accent-color);
+            text-shadow: 0 2px 4px rgba(0,0,0,1); text-align: center;
+            opacity: 0; transform: translateY(15px); transition: all 0.2s ease;
+        }
+        .game-tile:hover .tile-title { opacity: 1; transform: translateY(0); }
+
+        /* --- 5. FOOTER --- */
+        .system-footer {
+            height: var(--footer-height); display: flex; justify-content: center; align-items: center;
+            gap: 30px; padding-bottom: 20px;
+            background: var(--footer-bg); backdrop-filter: blur(20px);
+            border-top: var(--glass-border); flex-shrink: 0;
+        }
+        
+        .nav-icon {
+            width: 64px; height: 64px; background-color: rgba(255,255,255,0.05); 
+            border-radius: 50%; border: 1px solid rgba(255,255,255,0.1);
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; transition: all 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94); position: relative;
+        }
+        .nav-icon img {
+            width: 32px; height: 32px; object-fit: contain; pointer-events: none;
+        }
+        
+        .nav-icon.active-tab {
+            background-color: #ffffff; 
+            box-shadow: 0 0 25px rgba(0, 210, 255, 0.6);
+            transform: translateY(-5px);
+        }
+        /* Invert icon color when active */
+        .nav-icon.active-tab img { filter: invert(1); }
+        
+        .nav-label {
+            position: absolute; bottom: -30px; font-size: 0.9rem; color: var(--accent-color);
+            opacity: 0; font-weight: 700; transition: opacity 0.2s; white-space: nowrap;
+            text-shadow: 0 2px 4px black;
+        }
+        .nav-icon:hover .nav-label, .nav-icon.active-tab .nav-label { opacity: 1; }
+        .nav-icon:hover { transform: translateY(-8px) scale(1.1); background-color: #555; }
+        .nav-icon:active { transform: scale(0.95); }
+
+        /* --- 6. APP LOADER & ICONS --- */
+        .app-loader {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #000; z-index: 2000; display: none;
+        }
+        iframe { width: 100%; height: 100%; border: none; }
+        
+        .loader-bar {
+            position: absolute; top: 0; left: 0; width: 100%; height: 60px;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(10px);
+            display: flex; justify-content: flex-end; align-items: center;
+            padding: 0 30px; border-bottom: 1px solid #333; pointer-events: none;
+        }
+
+        .loader-title {
+            margin-right: auto; color: #888; font-weight: bold; pointer-events: auto;
+        }
+        
+        /* The X Button */
+        .close-btn {
+            pointer-events: auto;
+            width: 45px; height: 45px;
+            background: rgba(255, 71, 87, 0.9);
+            border: none; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; transition: transform 0.2s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .close-btn img { width: 20px; height: 20px; filter: invert(1); }
+        .close-btn:hover { background: #ff4757; transform: scale(1.1); }
+        .close-btn:active { transform: scale(0.95); }
+
+        /* --- 7. MODALS & INPUTS --- */
+        .search-overlay { position: absolute; top: 100px; left: 50px; z-index: 50; }
+        .console-input {
+            background: rgba(0,0,0,0.6); border: 2px solid #555;
+            color: white; padding: 12px 25px; border-radius: 50px;
+            font-size: 1.1rem; width: 300px; outline: none; transition: all 0.2s;
+            backdrop-filter: blur(5px);
+        }
+        .console-input:focus { 
+            border-color: var(--accent-color); 
+            background: rgba(0,0,0,0.9); 
+            width: 320px;
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.3);
+        }
+
+        .modal {
+            display: none; position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%; background: rgba(0,0,0,0.8);
+            z-index: 1000; justify-content: center; align-items: center;
+            backdrop-filter: blur(8px);
+        }
+        .modal-content {
+            background: #1e1e1e; border: 1px solid #444; width: 500px; max-width: 90%;
+            padding: 40px; border-radius: 16px; color: white;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.9); max-height: 85vh; overflow-y: auto;
+        }
+        .modal-content h2 { border-bottom: 2px solid #333; padding-bottom: 15px; margin-bottom: 25px; color: var(--accent-color); }
+        .setting-row { margin-bottom: 25px; }
+        .setting-row label { display: block; margin-bottom: 10px; font-weight: bold; color: #ccc; }
+        .setting-row input[type="text"], .setting-row select {
+            width: 100%; padding: 12px; background: #333; border: 2px solid #444;
+            color: white; border-radius: 8px; font-size: 1rem; outline: none;
+        }
+        .setting-row input:focus { border-color: var(--accent-color); }
+        .action-btn {
+            padding: 10px 20px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer;
+            margin-right: 10px; margin-bottom: 10px; font-size: 0.9rem;
+        }
+        .btn-ghost { background: #333; color: white; border: 1px solid #555; }
+        .btn-ghost:hover { background: #444; }
+        .btn-danger { background: var(--danger-color); color: white; }
+        .btn-save {
+            background: var(--accent-color); color: #000; padding: 15px;
+            border: none; font-weight: 800; cursor: pointer; margin-top: 10px;
+            width: 100%; border-radius: 8px; font-size: 1.1rem; text-transform: uppercase;
+        }
+        #notification {
+            position: fixed; top: 30px; left: 30px;
+            background: #222; color: var(--accent-color);
+            padding: 15px 25px; border-left: 5px solid var(--accent-color);
+            border-radius: 4px; transform: translateX(-200%);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 3000; font-weight: bold; box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+        #notification.show { transform: translateX(0); }
+    </style>
+</head>
+<body>
+
+    <audio id="sfx-click" src="data:audio/wav;base64,UklGRi4AAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAACAgICAAAAAA=="></audio>
+
+    <div id="start-screen">
+        <div style="margin-bottom: 40px; text-align: center;">
+            <h1 style="color: white; font-size: 3rem; margin: 0; font-weight: 200;">VERSE<strong style="color:var(--accent-color); font-weight:800;">OS</strong></h1>
+            <p style="color: #666; margin-top: 10px;">ProxyVerse Status:WORKING</p>
+        </div>
+        <button class="start-btn" onclick="startSystem()">Start The BEST Verison OF ProxyVerse</button>
+    </div>
+
+    <div class="system-header">
+        <div class="user-profile">
+            <div class="user-icon-container">
+                <img src="https://www.google.com/s2/favicons?sz=128&domain=superside.com" class="user-icon-img" alt="Profile">
+            </div>
+            <div>
+                <span style="font-weight: 800; font-size: 1.1rem;">PixelPal</span>
+                <div style="font-size: 0.8rem; color: #aaa;">Online</div>
+            </div>
+        </div>
+        <div class="system-status">
+            <span id="clock">12:00</span>
+            <img src="https://img.icons8.com/ios-filled/50/ffffff/wifi.png" class="status-icon" alt="WiFi">
+            <div style="display: flex; align-items: center; gap: 5px;">
+                <img src="https://img.icons8.com/ios-filled/50/ffffff/battery.png" class="status-icon" alt="Bat">
+                <span id="battery-level">--%</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="search-overlay">
+        <input type="text" id="global-search" class="console-input" placeholder="Search Software...">
+    </div>
+
+    <div class="main-stage" id="tile-container"></div>
+
+    <div class="system-footer">
+        <div class="nav-icon active-tab" id="tab-proxies" title="Proxies" onclick="playClick()">
+            <img src="https://img.icons8.com/ios-filled/50/ffffff/controller.png" alt="Proxies">
+            <span class="nav-label">Proxies</span>
+        </div>
+        <div class="nav-icon" id="tab-apps" title="Apps Games" onclick="playClick()">
+            <img src="https://img.icons8.com/ios-filled/50/ffffff/grid.png" alt="Apps">
+            <span class="nav-label">Apps Games</span>
+        </div>
+        <div class="nav-icon" id="btn-browser" title="Browser" onclick="playClick()">
+            <img src="https://img.icons8.com/ios-filled/50/ffffff/compass.png" alt="Browser">
+            <span class="nav-label">Browser</span>
+        </div>
+        <div class="nav-icon" id="tab-settings" title="System Settings" onclick="playClick()">
+            <img src="https://img.icons8.com/ios-filled/50/ffffff/settings.png" alt="Settings">
+            <span class="nav-label">Settings</span>
+        </div>
+        <div class="nav-icon" id="btn-panic-trigger" title="Panic" style="border-color: var(--danger-color);" onclick="playClick()">
+            <img src="https://img.icons8.com/ios-filled/50/ff4757/exit.png" alt="Panic" style="filter:none;">
+            <span class="nav-label">Panic</span>
+        </div>
+    </div>
+
+    <div class="app-loader" id="app-loader">
+        <div class="loader-bar">
+            <span class="loader-title">Secure Container Active</span>
+            <button class="close-btn" onclick="closeApp()">
+                <img src="https://img.icons8.com/ios-filled/50/ffffff/multiply.png" alt="Close">
+            </button>
+        </div>
+        <iframe id="main-frame" src="about:blank"></iframe>
+    </div>
+
+    <div class="modal" id="settings-modal">
+        <div class="modal-content">
+            <h2> Proxy Verse Settings</h2>
+            
+            <div class="setting-row">
+                <label>Tab Cloaking (Title)</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="input-title" placeholder="New Tab Title...">
+                    <button class="action-btn btn-ghost" onclick="blankTab()">Blank</button>
+                </div>
+            </div>
+            
+            <div class="setting-row">
+                <label>Favicon Cloak</label>
+                <select id="select-favicon">
+                    <option value="none">-- Select Preset --</option>
+                    <option value="google">Google</option>
+                    <option value="classroom">Classroom</option>
+                    <option value="drive">Drive</option>
+                </select>
+            </div>
+
+            <div class="setting-row">
+                <label>Custom Background (8K Supported)</label>
+                <input type="file" id="upload-bg" accept="image/*" style="color: white;">
+                <button class="action-btn btn-danger" onclick="resetBg()" style="margin-top:5px;">Reset BG</button>
+            </div>
+
+            <div class="setting-row">
+                <label>Panic URL</label>
+                <input type="text" id="input-panic-url" placeholder="https://google.com">
+            </div>
+
+            <button class="btn-save" id="close-settings" onclick="playClick()">Save & Reboot</button>
+        </div>
+    </div>
+
+    <div id="notification">Notification</div>
+
+    <script>
+        // --- 0. SOUND & DB SETUP ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playClick() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        const dbRequest = indexedDB.open("SwitchOS_DB", 1);
+        let db;
+        dbRequest.onupgradeneeded = (e) => {
+            db = e.target.result;
+            db.createObjectStore("wallpapers", { keyPath: "id" });
+        };
+        dbRequest.onsuccess = (e) => {
+            db = e.target.result;
+            loadBgFromDB();
+        };
+
+        function saveBgToDB(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const tx = db.transaction("wallpapers", "readwrite");
+                tx.objectStore("wallpapers").put({ id: "customBg", data: e.target.result });
+                document.body.style.backgroundImage = `url(${e.target.result})`;
+                showNotif("Background Saved (HD)");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function loadBgFromDB() {
+            const tx = db.transaction("wallpapers", "readonly");
+            const req = tx.objectStore("wallpapers").get("customBg");
+            req.onsuccess = () => {
+                if (req.result) document.body.style.backgroundImage = `url(${req.result.data})`;
+            };
+        }
+
+        // --- 1. DATA CONFIGURATION ---
+        const proxies = [
+            // Custom Cloaks
+            { name: "Request Access", url: "https://docs.google.com/forms/d/e/1FAIpQLSdyk8g52wuF2ezkwsj4qSdV_RiPJW5-OIbjXOYpHdNCgHjFRg/viewform?usp=dialog", icon: "https://ssl.gstatic.com/docs/forms/device_home/android_192.png" },
+            { name: "DogeUB", url: "https://netiwiser.global.ssl.fastly.net", icon: "https://www.google.com/s2/favicons?sz=128&domain=starfall.com" },
+            { name: "Axiom", url: "https://equally-discrete-bonefish.global.ssl.fastly.net/bk/default.html", icon: "https://www.google.com/s2/favicons?sz=128&domain=adobe.com" },
+            { name: "Reds Exploit", url: "https://sigmas.a.ssl.fastly.net/", icon: "https://www.google.com/s2/favicons?sz=128&domain=amp4.cc" },
+            { name: "Shuttle", url: "https://axiom.global.ssl.fastly.net", icon: "https://axiom.global.ssl.fastly.net/favicon.ico" },
+            { name: "RammerHead", url: "https://rammerhead.eu.org", icon: "https://www.google.com/s2/favicons?sz=128&domain=hammerheadtrenchless.com" },
+
+            // UPDATED LINKS per Request
+            { name: "DuckMath", url: "https://duckmath.freetls.fastly.net/", icon: "http://duckmath.freetls.fastly.net/favicon.ico" },
+            { name: "Petzah", url: "https://petezahgames.freetls.fastly.net/", icon: "https://petezahgames.com/favicon.ico" },
+            { name: "US4", url: "https://us4-9.freetls.fastly.net/", icon: "https://us4-9.freetls.fastly.net/favicon.ico" },
+            { name: "Start Education", url: "https://real-snub.global.ssl.fastly.net", icon: "https://real-snub.global.ssl.fastly.net/favicon.ico" },
+            { name: "Astroid", url: "https://astroid.global.ssl.fastly.net", icon: "http://astroid.global.ssl.fastly.net/favicon.ico" },
+
+            // Others
+            { name: "STRONGDOG XP", url: "https://dagsa.org", icon: "https://dagsa.org/favicon.ico" },
+            { name: "TroistOS", url: "https://linuxhb.global.ssl.fastly.net/", icon: "https://www.google.com/s2/favicons?sz=128&domain=linux.org" },
+            { name: "Injex", url: "https://dagsa.org/2.html", icon: "https://dagsa.org/favicon.ico" }
+        ];
+
+        const appGames = [
+            { name: "Suggest Games", url: "https://docs.google.com/forms/d/e/1FAIpQLSdyk8g52wuF2ezkwsj4qSdV_RiPJW5-OIbjXOYpHdNCgHjFRg/viewform?usp=dialog", icon: "https://ssl.gstatic.com/docs/forms/device_home/android_192.png" },
+            { name: "Browser", url: "https://ghoogle.freetls.fastly.net/", icon: "https://ghoogle.freetls.fastly.net/favicon.ico" } // Renamed to Browser
+        ];
+
+        const favicons = {
+            'google': 'https://www.google.com/favicon.ico',
+            'classroom': 'https://ssl.gstatic.com/classroom/favicon.png',
+            'drive': 'https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png',
+            'blank': 'data:image/x-icon;base64,AAABAAEAAQEAAAEAIABAAAAAFgAAACgAAAABAAAAAgAAAAEAIAAAAAAABAAACAAAAAAAAAAAAAAQAACAAAAAABAAAAAAA/wAAAA=='
+        };
+
+        // --- STATE ---
+        let currentMode = 'proxies';
+        let panicUrl = localStorage.getItem('panicUrl') || 'https://google.com';
+
+        // --- DOM ---
+        const container = document.getElementById('tile-container');
+        const searchInput = document.getElementById('global-search');
+        const loader = document.getElementById('app-loader');
+        const iframe = document.getElementById('main-frame');
+        const notif = document.getElementById('notification');
+        const batteryLabel = document.getElementById('battery-level');
+
+        // --- 2. CORE LOGIC ---
+        function startSystem() {
+            playClick();
+            // Fullscreen attempt
+            const elem = document.documentElement;
+            if (elem.requestFullscreen) elem.requestFullscreen().catch(()=>{});
+            else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
+            
+            const startScreen = document.getElementById('start-screen');
+            startScreen.style.opacity = '0';
+            setTimeout(() => { startScreen.style.display = 'none'; }, 500);
+        }
+
+        // --- 3. TILE RENDERING ---
+        function renderTiles(dataSet) {
+            container.innerHTML = '';
+            const spacer = document.createElement('div'); spacer.style.minWidth="40px";
+            container.appendChild(spacer);
+
+            dataSet.forEach(item => {
+                const tile = document.createElement('div');
+                tile.className = 'game-tile';
+                tile.onmouseenter = () => playClick(); // Sound on hover
+                
+                // Fallback Logic
+                const domain = new URL(item.url).hostname;
+                const fallbackUrl = `https://www.google.com/s2/favicons?sz=128&domain=${domain}`;
+                
+                tile.innerHTML = `
+                    <div class="tile-art">
+                        <img src="${item.icon}" class="tile-img" alt="${item.name}" onerror="this.onerror=null; this.src='${fallbackUrl}';">
+                    </div>
+                    <div class="tile-title">${item.name}</div>
+                `;
+                tile.onclick = () => launchApp(item.url);
+                container.appendChild(tile);
+            });
+            const spacerEnd = document.createElement('div'); spacerEnd.style.minWidth="40px";
+            container.appendChild(spacerEnd);
+        }
+
+        function launchApp(url) {
+            playClick();
+            iframe.src = url;
+            loader.style.display = 'block';
+        }
+
+        window.closeApp = function() {
+            playClick();
+            iframe.src = 'about:blank';
+            loader.style.display = 'none';
+        }
+
+        // --- 4. NAVIGATION ---
+        document.getElementById('tab-proxies').onclick = () => { playClick(); currentMode='proxies'; updateTabs('tab-proxies'); renderTiles(proxies); };
+        document.getElementById('tab-apps').onclick = () => { playClick(); currentMode='apps'; updateTabs('tab-apps'); renderTiles(appGames); };
+        
+        // BROWSER BUTTON HANDLER
+        document.getElementById('btn-browser').onclick = () => {
+            playClick();
+            launchApp('https://ghoogle.freetls.fastly.net/');
+        };
+
+        document.getElementById('tab-settings').onclick = () => { playClick(); document.getElementById('settings-modal').style.display = 'flex'; };
+        document.getElementById('close-settings').onclick = () => {
+            playClick();
+            document.getElementById('settings-modal').style.display = 'none';
+            saveSettings();
+        };
+
+        function updateTabs(id) {
+            document.querySelectorAll('.nav-icon').forEach(el => el.classList.remove('active-tab'));
+            document.getElementById(id).classList.add('active-tab');
+        }
+
+        searchInput.addEventListener('input', (e) => {
+            const q = e.target.value.toLowerCase();
+            const src = currentMode === 'proxies' ? proxies : appGames;
+            renderTiles(src.filter(i => i.name.toLowerCase().includes(q)));
+        });
+
+        // --- 5. SETTINGS ---
+        const bgInput = document.getElementById('upload-bg');
+        bgInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if(file) saveBgToDB(file);
+        });
+
+        window.resetBg = function() {
+            const tx = db.transaction("wallpapers", "readwrite");
+            tx.objectStore("wallpapers").delete("customBg");
+            document.body.style.backgroundImage = '';
+            showNotif("Background Reset");
+        }
+
+        window.blankTab = function() {
+            document.title = "\u200E"; 
+            document.getElementById('favicon').href = favicons['blank'];
+            document.getElementById('input-title').value = "";
+            showNotif("Tab Cloaked");
+        }
+
+        function saveSettings() {
+            const title = document.getElementById('input-title').value;
+            const favicon = document.getElementById('select-favicon').value;
+            const pUrl = document.getElementById('input-panic-url').value;
+
+            if(title) document.title = title;
+            if(favicon && favicon !== 'none') document.getElementById('favicon').href = favicons[favicon];
+            if(pUrl) { panicUrl = pUrl; localStorage.setItem('panicUrl', pUrl); }
+            showNotif("Settings Saved");
+        }
+
+        // --- 6. UTILS (Battery/Time/Panic) ---
+        async function initStatus() {
+            if ('getBattery' in navigator) {
+                try {
+                    const battery = await navigator.getBattery();
+                    const updateBat = () => {
+                        const level = Math.round(battery.level * 100);
+                        batteryLabel.innerText = `${level}%`;
+                        batteryLabel.style.color = (level < 20 && !battery.charging) ? '#ff4757' : '#eee';
+                    };
+                    updateBat();
+                    battery.addEventListener('levelchange', updateBat);
+                } catch(e) {}
+            }
+            setInterval(() => {
+                const now = new Date();
+                document.getElementById('clock').innerText = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            }, 1000);
+        }
+        initStatus();
+
+        document.getElementById('btn-panic-trigger').onclick = () => {
+            window.location.href = panicUrl;
+        };
+
+        function showNotif(msg) {
+            notif.innerText = msg;
+            notif.classList.add('show');
+            setTimeout(() => notif.classList.remove('show'), 2000);
+        }
+
+        // Init
+        renderTiles(proxies);
+
+    </script>
+</body>
+</html>
